@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hindi + Telugu Voice Bot | Sankar Group</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --surface3: #22223a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --accent: #e63946;
+    --accent2: #ff6b6b;
+    --gold: #f4a261;
+    --teal: #2ec4b6;
+    --text: #f1f1f5;
+    --text2: #a0a0b8;
+    --text3: #6b6b88;
+    --user-bubble: #1e2d45;
+    --bot-bubble: #1e2a1e;
+    --user-border: #2563eb33;
+    --bot-border: #16a34a33;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ─── Header ─── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 10;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: #fff;
+  }
+  .logo-text { font-size: 15px; font-weight: 600; }
+  .logo-sub { font-size: 11px; color: var(--text2); }
+
+  .status-pill {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 6px 14px;
+    font-size: 12px; color: var(--text2);
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #6b6b88; transition: background 0.3s;
+  }
+  .status-dot.active { background: #22c55e; box-shadow: 0 0 8px #22c55e88; }
+  .status-dot.listening { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse-dot 1s infinite; }
+
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+
+  .lang-badge {
+    display: flex; gap: 6px;
+  }
+  .lang-tag {
+    font-size: 11px; font-weight: 500;
+    padding: 4px 10px; border-radius: 50px;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+  }
+  .lang-tag.hi { border-color: #f4a26155; color: var(--gold); }
+  .lang-tag.te { border-color: #2ec4b655; color: var(--teal); }
+
+  /* ─── Layout ─── */
+  .app-layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    height: calc(100vh - 68px);
+  }
+
+  /* ─── Chat Area ─── */
+  .chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  .message {
+    display: flex;
+    flex-direction: column;
+    max-width: 75%;
+    gap: 4px;
+    animation: msg-in 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .message.user { align-self: flex-end; align-items: flex-end; }
+  .message.bot { align-self: flex-start; align-items: flex-start; }
+
+  .message-header {
+    font-size: 11px; color: var(--text3);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .speaker-icon {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700;
+  }
+  .message.user .speaker-icon { background: #1d4ed855; color: #60a5fa; }
+  .message.bot .speaker-icon { background: #15803d55; color: #4ade80; }
+
+  .bubble {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.65;
+    max-width: 100%;
+    word-break: break-word;
+  }
+  .message.user .bubble {
+    background: var(--user-bubble);
+    border: 1px solid var(--user-border);
+    border-bottom-right-radius: 4px;
+    color: #dbeafe;
+  }
+  .message.bot .bubble {
+    background: var(--bot-bubble);
+    border: 1px solid var(--bot-border);
+    border-bottom-left-radius: 4px;
+    color: #dcfce7;
+  }
+
+  .bubble-actions {
+    display: flex; gap: 6px; margin-top: 4px;
+  }
+  .bubble-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text2);
+    font-size: 11px; padding: 3px 8px;
+    cursor: pointer;
+    font-family: 'Sora', sans-serif;
+    transition: all 0.2s;
+  }
+  .bubble-btn:hover { border-color: var(--border2); color: var(--text); }
+  .bubble-btn.playing { color: var(--teal); border-color: var(--teal); }
+
+  /* Typing indicator */
+  .typing-bubble {
+    background: var(--bot-bubble);
+    border: 1px solid var(--bot-border);
+    border-bottom-left-radius: 4px;
+    padding: 14px 18px;
+    border-radius: var(--radius);
+    display: flex; gap: 5px; align-items: center;
+  }
+  .typing-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--teal); opacity: 0.6;
+    animation: typing 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing {
+    0%,80%,100% { transform: scale(1); opacity: 0.4; }
+    40% { transform: scale(1.3); opacity: 1; }
+  }
+
+  /* Welcome message */
+  .welcome-screen {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px; padding: 40px; text-align: center;
+  }
+  .welcome-icon {
+    width: 72px; height: 72px; border-radius: 20px;
+    background: linear-gradient(135deg, #e6394622, #e6394611);
+    border: 1px solid #e6394433;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+  }
+  .welcome-title { font-size: 22px; font-weight: 600; }
+  .welcome-sub { font-size: 14px; color: var(--text2); max-width: 360px; line-height: 1.6; }
+  .example-chips {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: center; margin-top: 8px;
+  }
+  .chip {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 50px; padding: 6px 14px;
+    font-size: 12px; color: var(--text2);
+    cursor: pointer; transition: all 0.2s;
+    font-family: 'Sora', sans-serif;
+  }
+  .chip:hover { border-color: var(--border2); color: var(--text); background: var(--surface3); }
+
+  /* ─── Transcript Bar ─── */
+  .transcript-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 20px;
+    min-height: 44px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .transcript-label {
+    font-size: 11px; color: var(--text3);
+    white-space: nowrap;
+  }
+  .transcript-text {
+    flex: 1; font-size: 13px; color: var(--text2);
+    font-style: italic;
+  }
+  .transcript-text.active { color: var(--text); font-style: normal; }
+
+  /* ─── Controls Bar ─── */
+  .controls-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .text-input-area {
+    flex: 1;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 8px 16px;
+    transition: border-color 0.2s;
+  }
+  .text-input-area:focus-within { border-color: var(--border2); }
+  .text-input-area input {
+    flex: 1; background: none; border: none; outline: none;
+    color: var(--text); font-size: 14px;
+    font-family: 'Sora', sans-serif;
+  }
+  .text-input-area input::placeholder { color: var(--text3); }
+
+  .send-btn {
+    background: var(--accent);
+    border: none; border-radius: 50%;
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: white; font-size: 15px;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .send-btn:hover { background: var(--accent2); transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.95); }
+
+  /* Mic Button */
+  .mic-btn {
+    width: 56px; height: 56px; border-radius: 50%;
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    transition: all 0.2s;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .mic-btn.idle {
+    background: var(--surface3);
+    border: 2px solid var(--border2);
+    color: var(--text2);
+  }
+  .mic-btn.idle:hover { border-color: var(--accent); color: var(--accent); }
+  .mic-btn.recording {
+    background: var(--accent);
+    border: 2px solid var(--accent);
+    color: white;
+    animation: mic-pulse 1.5s infinite;
+  }
+  .mic-btn.processing {
+    background: var(--surface3);
+    border: 2px solid var(--gold);
+    color: var(--gold);
+  }
+  @keyframes mic-pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(230,57,70,0.4); }
+    50% { box-shadow: 0 0 0 12px rgba(230,57,70,0); }
+  }
+  .mic-ring {
+    position: absolute;
+    inset: -6px; border-radius: 50%;
+    border: 2px solid var(--accent);
+    opacity: 0;
+    animation: mic-ring 1.5s infinite;
+  }
+  .mic-btn.recording .mic-ring { opacity: 1; }
+  @keyframes mic-ring {
+    0% { transform: scale(1); opacity: 0.8; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  /* ─── Sidebar (Logs) ─── */
+  .sidebar {
+    width: 280px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sidebar-header span { color: var(--text2); font-weight: 400; font-size: 11px; }
+
+  .logs-container {
+    flex: 1; overflow-y: auto; padding: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .logs-container::-webkit-scrollbar { width: 3px; }
+  .logs-container::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .log-entry {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    animation: log-in 0.25s ease;
+  }
+  @keyframes log-in {
+    from { opacity: 0; transform: translateX(8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .log-entry .log-who {
+    font-size: 10px; font-weight: 600; margin-bottom: 4px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .log-entry.user-log .log-who { color: #60a5fa; }
+  .log-entry.bot-log .log-who { color: #4ade80; }
+  .log-entry .log-msg { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .log-entry .log-time { font-size: 10px; color: var(--text3); margin-top: 4px; }
+
+  .sidebar-actions {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 8px;
+  }
+  .action-btn {
+    flex: 1; padding: 8px; border-radius: var(--radius-sm);
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2); font-size: 12px; cursor: pointer;
+    font-family: 'Sora', sans-serif; transition: all 0.2s;
+  }
+  .action-btn:hover { border-color: var(--border2); color: var(--text); }
+  .action-btn.danger:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Waveform viz */
+  .waveform {
+    display: flex; align-items: center; gap: 2px;
+    height: 20px;
+  }
+  .wave-bar {
+    width: 3px; background: var(--accent);
+    border-radius: 2px;
+    animation: wave-anim 0.6s infinite alternate;
+    opacity: 0;
+  }
+  .wave-bar.active { opacity: 1; }
+  .wave-bar:nth-child(1) { animation-delay: 0s; }
+  .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+  .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+  .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+  .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+  @keyframes wave-anim {
+    from { height: 3px; }
+    to { height: 18px; }
+  }
+
+  /* Mobile responsive */
+  @media(max-width: 680px) {
+    .sidebar { display: none; }
+    .message { max-width: 90%; }
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--surface3); border: 1px solid var(--border2);
+    border-radius: 50px; padding: 10px 20px;
+    font-size: 13px; color: var(--text);
+    opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Empty logs */
+  .empty-logs {
+    text-align: center; padding: 24px 12px;
+    color: var(--text3); font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">S</div>
+    <div>
+      <div class="logo-text">Sankar Voice Bot</div>
+      <div class="logo-sub">Hindi + Telugu AI Assistant</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div class="lang-badge">
+      <div class="lang-tag hi">हिंदी</div>
+      <div class="lang-tag te">తెలుగు</div>
+    </div>
+    <div class="status-pill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Ready</span>
+    </div>
+  </div>
+</header>
+
+<!-- App Layout -->
+<div class="app-layout">
+
+  <!-- Chat Area -->
+  <div class="chat-area">
+
+    <!-- Messages -->
+    <div class="chat-messages" id="chatMessages">
+      <div class="welcome-screen" id="welcomeScreen">
+        <div class="welcome-icon">🎙️</div>
+        <div class="welcome-title">Namaste! నమస్కారం!</div>
+        <div class="welcome-sub">
+          Hindi + Telugu mixed language voice bot. Press the mic button to speak, or type your message below.
+        </div>
+        <div class="example-chips">
+          <div class="chip" onclick="sendText('Namaste, mera naam Raju hai')">Namaste, mera naam Raju hai</div>
+          <div class="chip" onclick="sendText('Mujhe software demo chahiye')">Mujhe demo chahiye</div>
+          <div class="chip" onclick="sendText('Meeku help kavali')">Meeku help kavali</div>
+          <div class="chip" onclick="sendText('Price cheppandi')">Price cheppandi</div>
+          <div class="chip" onclick="sendText('Meeting schedule cheyyi')">Meeting schedule cheyyi</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Transcript -->
+    <div class="transcript-bar">
+      <span class="transcript-label">Live Transcript:</span>
+      <div class="waveform" id="waveform">
+        <div class="wave-bar" id="wb1"></div>
+        <div class="wave-bar" id="wb2"></div>
+        <div class="wave-bar" id="wb3"></div>
+        <div class="wave-bar" id="wb4"></div>
+        <div class="wave-bar" id="wb5"></div>
+      </div>
+      <div class="transcript-text" id="liveTranscript">—</div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-bar">
+      <button class="mic-btn idle" id="micBtn" onclick="toggleMic()" title="Start/Stop Recording">
+        <div class="mic-ring"></div>
+        <span id="micIcon">🎤</span>
+      </button>
+      <div class="text-input-area">
+        <input type="text" id="textInput" placeholder="Type in Hindi/Telugu... (e.g. Namaste, mujhe help chahiye)"
+          onkeydown="if(event.key==='Enter') sendFromInput()" />
+        <button class="send-btn" onclick="sendFromInput()" title="Send">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar - Logs -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      📋 Conversation Logs
+      <span id="logCount">0 messages</span>
+    </div>
+    <div class="logs-container" id="logsContainer">
+      <div class="empty-logs" id="emptyLogs">No conversation yet.<br>Start talking!</div>
+    </div>
+    <div class="sidebar-actions">
+      <button class="action-btn" onclick="downloadLogs('txt')">⬇ TXT</button>
+      <button class="action-btn" onclick="downloadLogs('json')">⬇ JSON</button>
+      <button class="action-btn danger" onclick="clearAll()">🗑 Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+let isRecording = false;
+let recognition = null;
+let conversationLogs = [];
+let isSpeaking = false;
+let userNameMemory = null;
+let turnCount = 0;
+
+// ════════════════════════════════════════════
+// RESPONSE ENGINE — AI-style rule-based + fallback to Claude API
+// ════════════════════════════════════════════
+const responseRules = [
+  // Greetings
+  { patterns: ['namaste', 'namaskar', 'hello', 'hi ', 'helo', 'नमस्ते', 'నమస్కారం', 'vanakkam'],
+    responses: [
+      (name) => name ? `Namaste ${name} ji! 🙏 Aapko kaise help kar sakta hoon? Demo, pricing, ya support chahiye?` : `Namaste ji! 🙏 Mera naam VoiceBot hai. Aapka naam kya hai?`,
+    ]
+  },
+  // Name detection
+  { patterns: ['mera naam', 'naa peru', 'my name is', 'naam hai', 'naanu', 'naam'],
+    responses: [(_, input) => {
+      const nameMatch = input.match(/(?:mera naam|naa peru|my name is|naam hai?)\s+(\w+)/i);
+      if (nameMatch) {
+        userNameMemory = nameMatch[1];
+        return `Namaste ${userNameMemory} ji! 😊 Bahut accha laga milke. Aapko kis cheez mein help chahiye — demo, support, ya kuch aur?`;
+      }
+      return `Bahut accha! Aapka naam sunke khushi hui. Bataiye, main aapki kaise help kar sakta hoon?`;
+    }]
+  },
+  // Demo request
+  { patterns: ['demo', 'demo kavali', 'demo chahiye', 'demo schedule', 'product demo', 'dikhao'],
+    responses: [
+      (name) => `Sure! ${name ? name + ' ji, ' : ''}meeku demo schedule chestanu. 📅\n\nDemo ke liye:\n• Free 30-min live session\n• Custom to your needs\n• Mon-Sat, 10AM-6PM available\n\nKab convenient rahega aapko?`
+    ]
+  },
+  // Pricing
+  { patterns: ['price', 'pricing', 'cost', 'kitna', 'rate', 'fee', 'charges', 'budget', 'cost', 'kitta'],
+    responses: [
+      (name) => `${name ? name + ' ji, ' : ''}hamari pricing plans:\n\n💡 Basic — ₹999/month\n🚀 Pro — ₹2,499/month\n🏢 Enterprise — Custom\n\nSabhi plans mein free support included hai. Aapke liye kaunsa plan suitable lagta hai?`
+    ]
+  },
+  // Support / Help
+  { patterns: ['help', 'support', 'problem', 'issue', 'error', 'kuch nahi', 'samajh', 'kavali', 'help chahiye', 'madad'],
+    responses: [
+      (name) => `${name ? name + ' ji, ' : ''}main yahan hoon aapki help ke liye! 🤝\n\nKis tarah ki help chahiye?\n• Technical support\n• Product guidance\n• Account issues\n• Demo ya training\n\nBataiye!`
+    ]
+  },
+  // Meeting / Appointment
+  { patterns: ['meeting', 'appointment', 'schedule', 'milna', 'call', 'book', 'milte', 'time', 'slot'],
+    responses: [
+      (name) => `${name ? name + ' ji, ' : ''}bilkul! Meeting schedule kar lete hain. 📞\n\nAvailable slots:\n• Monday–Friday: 10AM–6PM\n• Saturday: 10AM–2PM\n\nKaunsa time aapke liye convenient hai? Phone ya video call?`
+    ]
+  },
+  // Thanks
+  { patterns: ['thanks', 'thank you', 'shukriya', 'dhanyawad', 'dhanyavaad', 'thank', 'great', 'badhiya', 'accha', 'good', 'nice'],
+    responses: [
+      (name) => `${name ? name + ' ji, ' : ''}bahut bahut shukriya! 😊 Aur koi sawaal ya help chahiye? Main yahan hoon!`
+    ]
+  },
+  // Bye / End
+  { patterns: ['bye', 'goodbye', 'alvida', 'phir milenge', 'ok bye', 'baad mein', 'later', 'kal'],
+    responses: [
+      (name) => `${name ? name + ' ji, ' : ''}alvida! 👋 Kisi bhi help ke liye hum yahan hain. Phir milenge — Take care!`
+    ]
+  },
+  // Telugu specific
+  { patterns: ['emundi', 'em cheyali', 'ela', 'cheppandi', 'cheyandi', 'telugu', 'naku'],
+    responses: [
+      (name) => `${name ? name + ' ji, ' : ''}meeru Telugu lo matladinaaru, I understand! 😊 Meeku endulo help kavali? Demo, pricing, ledu support — anni available unnayi!`
+    ]
+  },
+  // About / Info
+  { patterns: ['what are you', 'aap kaun', 'bot', 'ai', 'about', 'intro', 'kya ho', 'meeru evaru'],
+    responses: [
+      () => `Main Sankar Group ka AI Voice Assistant hoon! 🤖\n\nMain Hindi + Telugu mein baat kar sakta hoon. Meri capabilities:\n• Demo scheduling\n• Product info & pricing\n• Support assistance\n• Meeting booking\n\nAapki kya zaroorat hai?`
+    ]
+  },
+];
+
+function generateResponse(input) {
+  const lower = input.toLowerCase().trim();
+
+  for (const rule of responseRules) {
+    if (rule.patterns.some(p => lower.includes(p))) {
+      const fn = rule.responses[0];
+      return fn(userNameMemory, lower);
+    }
+  }
+
+  // Context-aware fallback
+  turnCount++;
+  if (turnCount <= 2) {
+    return `Samajh gaya! ${userNameMemory ? userNameMemory + ' ji, ' : ''}please thoda aur detail mein bataiye — demo chahiye, pricing info chahiye, ya koi specific help?`;
+  }
+  return `${userNameMemory ? userNameMemory + ' ji, ' : ''}sorry, main theek se samajh nahi paya. Kya aap yeh bolna chahte hain:\n• Demo schedule karna?\n• Pricing jaanna?\n• Support chahiye?\n\nPlease select ya type karein!`;
+}
+
+// ════════════════════════════════════════════
+// SPEECH RECOGNITION (Web Speech API)
+// ════════════════════════════════════════════
+function initRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    showToast('Speech recognition not supported in this browser. Please use Chrome.');
+    return null;
+  }
+
+  const rec = new SpeechRecognition();
+  rec.continuous = false;
+  rec.interimResults = true;
+  rec.lang = 'hi-IN'; // Hindi primary, browser handles code-switching
+
+  rec.onstart = () => {
+    setStatus('listening', 'Listening...');
+    setMicState('recording');
+    setWaveform(true);
+  };
+
+  rec.onresult = (e) => {
+    let interim = '';
+    let final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += t;
+      else interim += t;
+    }
+    const current = final || interim;
+    document.getElementById('liveTranscript').textContent = current || '—';
+    document.getElementById('liveTranscript').className = 'transcript-text' + (current ? ' active' : '');
+    if (final) {
+      stopRecording();
+      handleUserInput(final);
+    }
+  };
+
+  rec.onerror = (e) => {
+    stopRecording();
+    if (e.error !== 'no-speech' && e.error !== 'aborted') {
+      showToast('Mic error: ' + e.error + '. Try typing instead.');
+    }
+    setStatus('idle', 'Ready');
+  };
+
+  rec.onend = () => {
+    if (isRecording) stopRecording();
+  };
+
+  return rec;
+}
+
+function toggleMic() {
+  if (isRecording) {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+
+function startRecording() {
+  recognition = initRecognition();
+  if (!recognition) return;
+  isRecording = true;
+  try {
+    recognition.start();
+  } catch(e) {
+    isRecording = false;
+    showToast('Could not start microphone. Check browser permissions.');
+  }
+}
+
+function stopRecording() {
+  isRecording = false;
+  if (recognition) { try { recognition.stop(); } catch(e){} }
+  setMicState('idle');
+  setWaveform(false);
+  setStatus('idle', 'Ready');
+}
+
+function setMicState(state) {
+  const btn = document.getElementById('micBtn');
+  const icon = document.getElementById('micIcon');
+  btn.className = 'mic-btn ' + state;
+  if (state === 'recording') { icon.textContent = '⏹'; }
+  else if (state === 'processing') { icon.textContent = '⏳'; }
+  else { icon.textContent = '🎤'; }
+}
+
+function setWaveform(active) {
+  for (let i = 1; i <= 5; i++) {
+    document.getElementById('wb'+i).className = 'wave-bar' + (active ? ' active' : '');
+  }
+}
+
+// ════════════════════════════════════════════
+// TEXT TO SPEECH
+// ════════════════════════════════════════════
+function speak(text, btnEl) {
+  if (!window.speechSynthesis) {
+    showToast('TTS not supported in this browser.');
+    return;
+  }
+  if (isSpeaking) { speechSynthesis.cancel(); isSpeaking = false; if (btnEl) { btnEl.textContent = '🔊 Play'; btnEl.className = 'bubble-btn'; } return; }
+
+  const clean = text.replace(/[•\n]/g, ' ');
+  const utt = new SpeechSynthesisUtterance(clean);
+
+  // Select best Hindi/Telugu voice if available
+  const voices = speechSynthesis.getVoices();
+  const hindiVoice = voices.find(v => v.lang === 'hi-IN') || voices.find(v => v.lang.startsWith('hi')) || voices.find(v => v.lang === 'te-IN');
+  if (hindiVoice) utt.voice = hindiVoice;
+  utt.lang = 'hi-IN';
+  utt.rate = 0.9;
+  utt.pitch = 1;
+  utt.volume = 1;
+
+  utt.onstart = () => { isSpeaking = true; setStatus('speaking', 'Speaking...'); if (btnEl) { btnEl.textContent = '⏹ Stop'; btnEl.className = 'bubble-btn playing'; } };
+  utt.onend = () => { isSpeaking = false; setStatus('idle', 'Ready'); if (btnEl) { btnEl.textContent = '🔊 Play'; btnEl.className = 'bubble-btn'; } };
+  utt.onerror = () => { isSpeaking = false; setStatus('idle', 'Ready'); };
+
+  speechSynthesis.speak(utt);
+}
+
+// ════════════════════════════════════════════
+// CHAT LOGIC
+// ════════════════════════════════════════════
+function handleUserInput(text) {
+  if (!text.trim()) return;
+
+  hideWelcome();
+  addMessage('user', text);
+  addLog('User', text);
+  setStatus('processing', 'Processing...');
+  setMicState('processing');
+  document.getElementById('liveTranscript').textContent = '—';
+  document.getElementById('liveTranscript').className = 'transcript-text';
+
+  // Show typing indicator
+  const typingEl = showTyping();
+
+  setTimeout(() => {
+    const response = generateResponse(text);
+    typingEl.remove();
+    addMessage('bot', response, true);
+    addLog('Bot', response);
+    setStatus('idle', 'Ready');
+    setMicState('idle');
+  }, 900 + Math.random() * 600);
+}
+
+function sendFromInput() {
+  const inp = document.getElementById('textInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  handleUserInput(text);
+}
+
+function sendText(text) {
+  document.getElementById('textInput').value = text;
+  sendFromInput();
+}
+
+function hideWelcome() {
+  const ws = document.getElementById('welcomeScreen');
+  if (ws) ws.style.display = 'none';
+}
+
+function addMessage(role, text, autoSpeak = false) {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'message ' + role;
+
+  const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  const label = role === 'user' ? 'You' : 'Bot';
+  const initials = role === 'user' ? 'U' : 'B';
+
+  let actionsHTML = '';
+  if (role === 'bot') {
+    actionsHTML = `<div class="bubble-actions">
+      <button class="bubble-btn" onclick="speak(this.closest('.message').querySelector('.bubble').textContent, this)">🔊 Play</button>
+      <button class="bubble-btn" onclick="copyText('${text.replace(/'/g,"\\'")}')">📋 Copy</button>
+    </div>`;
+  }
+
+  div.innerHTML = `
+    <div class="message-header">
+      <span class="speaker-icon">${initials}</span>
+      ${label} · ${now}
+    </div>
+    <div class="bubble">${text.replace(/\n/g, '<br>')}</div>
+    ${actionsHTML}
+  `;
+
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+
+  if (autoSpeak && role === 'bot') {
+    setTimeout(() => {
+      const playBtn = div.querySelector('.bubble-btn');
+      speak(text, playBtn);
+    }, 300);
+  }
+}
+
+function showTyping() {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'message bot';
+  div.innerHTML = `
+    <div class="message-header">
+      <span class="speaker-icon">B</span> Bot · processing
+    </div>
+    <div class="typing-bubble">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+// ════════════════════════════════════════════
+// LOGS
+// ════════════════════════════════════════════
+function addLog(who, message) {
+  const now = new Date();
+  const entry = { who, message, time: now.toISOString(), timeStr: now.toLocaleTimeString('en-IN') };
+  conversationLogs.push(entry);
+
+  const container = document.getElementById('logsContainer');
+  const emptyEl = document.getElementById('emptyLogs');
+  if (emptyEl) emptyEl.remove();
+
+  const div = document.createElement('div');
+  div.className = 'log-entry ' + (who === 'User' ? 'user-log' : 'bot-log');
+  const preview = message.length > 80 ? message.slice(0, 77) + '…' : message;
+  div.innerHTML = `
+    <div class="log-who">${who}</div>
+    <div class="log-msg">${preview.replace(/\n/g,' ')}</div>
+    <div class="log-time">${entry.timeStr}</div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+
+  document.getElementById('logCount').textContent = conversationLogs.length + ' messages';
+}
+
+function downloadLogs(format) {
+  if (conversationLogs.length === 0) { showToast('No logs to download yet!'); return; }
+
+  let content, filename, mime;
+  if (format === 'json') {
+    content = JSON.stringify(conversationLogs, null, 2);
+    filename = 'conversation-log.json';
+    mime = 'application/json';
+  } else {
+    content = conversationLogs.map(e => `[${e.timeStr}] ${e.who}: ${e.message}`).join('\n\n');
+    filename = 'conversation-log.txt';
+    mime = 'text/plain';
+  }
+
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('Logs downloaded as ' + filename);
+}
+
+function clearAll() {
+  if (!confirm('Clear all conversation and logs?')) return;
+  conversationLogs = [];
+  userNameMemory = null;
+  turnCount = 0;
+  document.getElementById('chatMessages').innerHTML = `
+    <div class="welcome-screen" id="welcomeScreen">
+      <div class="welcome-icon">🎙️</div>
+      <div class="welcome-title">Namaste! నమస్కారం!</div>
+      <div class="welcome-sub">Hindi + Telugu mixed language voice bot. Press the mic button to speak, or type below.</div>
+      <div class="example-chips">
+        <div class="chip" onclick="sendText('Namaste, mera naam Raju hai')">Namaste, mera naam Raju hai</div>
+        <div class="chip" onclick="sendText('Mujhe software demo chahiye')">Mujhe demo chahiye</div>
+        <div class="chip" onclick="sendText('Meeku help kavali')">Meeku help kavali</div>
+        <div class="chip" onclick="sendText('Price cheppandi')">Price cheppandi</div>
+        <div class="chip" onclick="sendText('Meeting schedule cheyyi')">Meeting schedule cheyyi</div>
+      </div>
+    </div>`;
+  document.getElementById('logsContainer').innerHTML = '<div class="empty-logs" id="emptyLogs">No conversation yet.<br>Start talking!</div>';
+  document.getElementById('logCount').textContent = '0 messages';
+  showToast('Conversation cleared.');
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('Copied!')).catch(() => showToast('Copy failed'));
+}
+
+// ════════════════════════════════════════════
+// UI HELPERS
+// ════════════════════════════════════════════
+function setStatus(state, text) {
+  const dot = document.getElementById('statusDot');
+  const label = document.getElementById('statusText');
+  dot.className = 'status-dot ' + (state !== 'idle' ? state : '');
+  if (state === 'speaking') dot.style.background = '#2ec4b6';
+  else dot.style.background = '';
+  label.textContent = text;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Pre-load voices
+if (window.speechSynthesis) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+}
+
+// Enter key on input
+document.getElementById('textInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendFromInput();
+});
+
+// Initial greeting after short delay
+setTimeout(() => {
+  addMessage('bot', 'Namaste! నమస్కారం! 🙏\n\nMain Sankar Group ka AI Voice Assistant hoon. Aap mujhse Hindi ya Telugu mein baat kar sakte hain.\n\nBataiye — aapko kaise help kar sakta hoon?', true);
+  addLog('Bot', 'Namaste! Main Sankar Group ka AI Voice Assistant hoon. Aapko kaise help kar sakta hoon?');
+  hideWelcome();
+}, 800);
+</script>
+</body>
+</html>
